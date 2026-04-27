@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sorting Algorithm Visualizer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --bg2: #1a1a24;
+      --bg3: #22222f;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.14);
+      --text: #e8e8f0;
+      --text2: #9090a8;
+      --text3: #5a5a72;
+      --accent: #6B5CE7;
+      --accent-light: #8b7df0;
+      --teal: #10b98a;
+      --red: #e05555;
+      --amber: #e89b1a;
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #1a1230 0%, #0f1a2e 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 24px 22px;
+      text-align: center;
+    }
+    header h1 {
+      font-size: clamp(20px, 4vw, 28px);
+      font-weight: 700;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+    }
+    header p {
+      font-size: 14px;
+      color: var(--text2);
+    }
+
+    /* Layout */
+    .container { max-width: 900px; margin: 0 auto; padding: 0 16px; }
+
+    /* Tabs */
+    .tabs-wrap {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 20px 0 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .tab {
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border2);
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      background: var(--bg2);
+      color: var(--text2);
+      transition: all .2s;
+      border-bottom: none;
+      margin-bottom: -1px;
+    }
+    .tab:hover { color: var(--text); border-color: var(--border2); }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    .tab.compare-tab { border-color: var(--accent); color: var(--accent-light); }
+    .tab.compare-tab.active { background: var(--accent); color: #fff; }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text2);
+    }
+    .ctrl-group label { white-space: nowrap; }
+    .ctrl-val {
+      min-width: 28px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100px;
+      height: 4px;
+      background: var(--bg3);
+      border-radius: 2px;
+      outline: none;
+      border: 1px solid var(--border);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn {
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      cursor: pointer;
+      background: var(--bg3);
+      color: var(--text);
+      transition: all .15s;
+    }
+    .btn:hover { background: var(--bg2); border-color: var(--accent); }
+    .btn:active { transform: scale(.97); }
+    .btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+    .btn.primary:hover { background: var(--accent-light); }
+    .btn.danger { background: #3a1515; color: var(--red); border-color: #5a2020; }
+    .btn.danger:hover { background: #4a1a1a; }
+    .btn:disabled { opacity: .35; cursor: default; transform: none; }
+
+    /* Visualizer */
+    .viz-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    #canvas {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 200px;
+      width: 100%;
+    }
+    .bar {
+      flex: 1;
+      border-radius: 3px 3px 0 0;
+      transition: height .1s, background .15s;
+      position: relative;
+      min-width: 4px;
+    }
+    .bar .val {
+      position: absolute;
+      top: -17px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      color: var(--text3);
+      white-space: nowrap;
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text2);
+      margin-top: 12px;
+    }
+    .step-count { font-weight: 600; color: var(--text); }
+    .done-badge { color: var(--teal); font-weight: 600; }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .leg {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text2);
+    }
+    .leg-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+    /* Info panels */
+    .info-panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .info-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 16px;
+      background: var(--bg2);
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid transparent;
+      transition: background .15s;
+    }
+    .info-header:hover { background: var(--bg3); }
+    .info-header.open { border-bottom-color: var(--border); }
+    .info-header h3 { font-size: 14px; font-weight: 500; flex: 1; color: var(--text); }
+    .chevron { color: var(--text2); transition: transform .2s; font-size: 12px; }
+    .chevron.open { transform: rotate(180deg); }
+
+    .info-body { padding: 16px; background: var(--bg); display: none; }
+    .info-body.open { display: block; }
+
+    .def-text {
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--text2);
+      margin-bottom: 12px;
+    }
+    .def-text strong { color: var(--text); }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin: 12px 0;
+    }
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-weight: 500;
+      color: var(--text2);
+      background: var(--bg2);
+    }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    td:first-child { color: var(--text2); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .b-good { background: rgba(16,185,138,.18); color: #34d399; }
+    .b-mid  { background: rgba(234,155,26,.18); color: #fbbf24; }
+    .b-bad  { background: rgba(224,85,85,.18);  color: #f87171; }
+
+    .winner { color: var(--teal); font-weight: 600; }
+
+    /* Pseudocode */
+    .ps-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text2);
+      margin: 14px 0 6px;
+    }
+    .pseudocode {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-family: 'Fira Code', 'Consolas', monospace;
+      font-size: 12px;
+      line-height: 1.8;
+      color: var(--text2);
+    }
+    .ps-line { padding: 1px 6px; border-radius: 4px; transition: background .15s, color .15s; }
+    .ps-line.hl { background: rgba(107,92,231,.25); color: #a78bfa; }
+
+    /* Best/Avoid cards */
+    .best-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media(max-width:500px){ .best-grid { grid-template-columns: 1fr; } }
+    .best-card {
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg2);
+    }
+    .best-card h4 { font-size: 12px; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+    .best-card p  { font-size: 12px; color: var(--text2); line-height: 1.6; }
+
+    /* Compare All */
+    #compare-section { display: none; }
+    .cmp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media(max-width:480px){ .cmp-grid { grid-template-columns: 1fr; } }
+    .cmp-algo-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text2);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+    .mini-canvas {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 90px;
+      width: 100%;
+    }
+    .cmp-stat {
+      font-size: 12px;
+      color: var(--text2);
+      margin-top: 6px;
+    }
+    .cmp-stat strong { color: var(--text); }
+
+    .cmp-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+    /* Overall verdict */
+    .verdict-box {
+      background: rgba(107,92,231,.1);
+      border: 1px solid rgba(107,92,231,.3);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .verdict-box p { font-size: 13px; line-height: 1.7; color: var(--text2); }
+    .verdict-box strong { color: var(--accent-light); }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text3);
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⬆ Sorting Algorithm Visualizer</h1>
+  <p>Bubble Sort &nbsp;·&nbsp; Selection Sort &nbsp;·&nbsp; Insertion Sort — step by step</p>
+</header>
+
+<div class="container">
+
+  <!-- Tabs -->
+  <div class="tabs-wrap">
+    <button class="tab active" onclick="setAlgo('bubble',this)">Bubble Sort</button>
+    <button class="tab" onclick="setAlgo('selection',this)">Selection Sort</button>
+    <button class="tab" onclick="setAlgo('insertion',this)">Insertion Sort</button>
+    <button class="tab compare-tab" onclick="setAlgo('compare',this)">⚡ Compare All</button>
+  </div>
+
+  <!-- Main controls -->
+  <div class="controls" id="main-controls">
+    <div class="ctrl-group">
+      <label>Array size</label>
+      <input type="range" id="size-slider" min="5" max="35" value="15" oninput="onSizeChange(this.value)">
+      <span class="ctrl-val" id="size-val">15</span>
+    </div>
+    <div class="ctrl-group">
+      <label>Speed</label>
+      <input type="range" id="speed-slider" min="1" max="10" value="5">
+      <span class="ctrl-val">▶</span>
+    </div>
+    <button class="btn primary" onclick="startAuto()" id="btn-play">▶ Play</button>
+    <button class="btn" onclick="stepPrev()" id="btn-prev" disabled>← Prev</button>
+    <button class="btn" onclick="stepNext()" id="btn-next">Next →</button>
+    <button class="btn danger" onclick="resetViz()">↺ Reset</button>
+  </div>
+
+  <!-- Visualizer -->
+  <div class="viz-card" id="viz-section">
+    <div id="canvas"></div>
+    <div class="status-row">
+      <span class="step-count" id="step-display">Step 0 / 0</span>
+      <span id="cmp-display">Comparisons: 0 &nbsp;|&nbsp; Swaps: 0</span>
+      <span class="done-badge" id="done-badge"></span>
+    </div>
+    <div class="legend">
+      <div class="leg"><div class="leg-dot" style="background:#7B88FF"></div>unsorted</div>
+      <div class="leg"><div class="leg-dot" style="background:#FF6B6B"></div>comparing</div>
+      <div class="leg"><div class="leg-dot" style="background:#FFB347"></div>swapping / selected</div>
+      <div class="leg"><div class="leg-dot" style="background:#4ECDC4"></div>sorted</div>
+    </div>
+  </div>
+
+  <!-- Compare All section -->
+  <div id="compare-section">
+    <div class="viz-card">
+      <div class="cmp-grid">
+        <div>
+          <div class="cmp-algo-label">Bubble Sort</div>
+          <div class="mini-canvas" id="cv-bubble"></div>
+          <div class="cmp-stat" id="stat-bubble">—</div>
+        </div>
+        <div>
+          <div class="cmp-algo-label">Selection Sort</div>
+          <div class="mini-canvas" id="cv-selection"></div>
+          <div class="cmp-stat" id="stat-selection">—</div>
+        </div>
+        <div>
+          <div class="cmp-algo-label">Insertion Sort</div>
+          <div class="mini-canvas" id="cv-insertion"></div>
+          <div class="cmp-stat" id="stat-insertion">—</div>
+        </div>
+      </div>
+      <div class="cmp-btns">
+        <button class="btn primary" onclick="runCompare('random')">▶ Random array</button>
+        <button class="btn" onclick="runCompare('nearly')">Nearly sorted</button>
+        <button class="btn" onclick="runCompare('reverse')">Reverse sorted</button>
+      </div>
+    </div>
+
+    <div class="info-panel">
+      <div class="info-header open" onclick="toggleInfo('cmp-table-body',this)">
+        <h3>Condition-by-condition comparison</h3>
+        <span class="chevron open">▼</span>
+      </div>
+      <div class="info-body open" id="cmp-table-body">
+        <table>
+          <thead><tr><th>Condition</th><th>Bubble</th><th>Selection</th><th>Insertion</th><th>Winner</th></tr></thead>
+          <tbody>
+            <tr><td>Random data</td><td>O(n²)</td><td>O(n²)</td><td>O(n²)</td><td>Insertion (fewer moves avg)</td></tr>
+            <tr><td>Nearly sorted</td><td>O(n)*</td><td>O(n²)</td><td class="winner">O(n) ✓</td><td class="winner">Insertion Sort</td></tr>
+            <tr><td>Reverse sorted</td><td>O(n²)</td><td>O(n²)</td><td>O(n²)</td><td>Selection (min swaps)</td></tr>
+            <tr><td>Small arrays (&lt;20)</td><td>OK</td><td>OK</td><td class="winner">Best ✓</td><td class="winner">Insertion Sort</td></tr>
+            <tr><td>Memory usage</td><td class="winner">O(1) ✓</td><td class="winner">O(1) ✓</td><td class="winner">O(1) ✓</td><td>All equal (in-place)</td></tr>
+            <tr><td>Stable sort?</td><td class="winner">Yes ✓</td><td>No</td><td class="winner">Yes ✓</td><td>Bubble / Insertion</td></tr>
+            <tr><td>Fewest write ops</td><td>—</td><td class="winner">O(n) swaps ✓</td><td>—</td><td class="winner">Selection Sort</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:11px;color:var(--text3);margin-top:6px">* Bubble with early-exit optimisation</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info panels: Bubble -->
+  <div id="info-panels">
+
+    <div class="info-panel" id="info-bubble">
+      <div class="info-header open" onclick="toggleInfo('bubble-body',this)">
+        <h3>Bubble Sort — definition &amp; complexity</h3>
+        <span class="chevron open">▼</span>
+      </div>
+      <div class="info-body open" id="bubble-body">
+        <p class="def-text">
+          <strong>What it is:</strong> Bubble sort repeatedly scans through the list comparing adjacent pairs and swapping them if they're in the wrong order. After each pass, the largest unsorted element "bubbles up" to its final position at the end. With an early-exit flag it stops as soon as a pass produces zero swaps — giving it an O(n) best case.
+        </p>
+        <p class="def-text">
+          <strong>Analogy:</strong> Bubbles rising in water — heavier elements sink, lighter ones float to the right on every pass.
+        </p>
+        <table>
+          <thead><tr><th>Case</th><th>Time Complexity</th><th>Explanation</th></tr></thead>
+          <tbody>
+            <tr><td>Best</td><td><span class="badge b-good">O(n)</span></td><td>Already sorted — one pass, zero swaps, early exit</td></tr>
+            <tr><td>Average</td><td><span class="badge b-bad">O(n²)</span></td><td>Random data — ~n²/2 comparisons needed</td></tr>
+            <tr><td>Worst</td><td><span class="badge b-bad">O(n²)</span></td><td>Reverse sorted — every pair must be swapped</td></tr>
+            <tr><td>Space</td><td><span class="badge b-good">O(1)</span></td><td>In-place — no extra memory required</td></tr>
+            <tr><td>Stable?</td><td><span class="badge b-good">Yes</span></td><td>Equal elements keep their original relative order</td></tr>
+          </tbody>
+        </table>
+        <div class="ps-label">Pseudocode</div>
+        <div class="pseudocode">
+          <div class="ps-line" id="ps-b0">for i = 0 to n-1:</div>
+          <div class="ps-line" id="ps-b1">&nbsp;&nbsp;swapped = false</div>
+          <div class="ps-line" id="ps-b2">&nbsp;&nbsp;for j = 0 to n-i-2:</div>
+          <div class="ps-line" id="ps-b3">&nbsp;&nbsp;&nbsp;&nbsp;if arr[j] &gt; arr[j+1]:</div>
+          <div class="ps-line" id="ps-b4">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;swap(arr[j], arr[j+1])  // swap</div>
+          <div class="ps-line" id="ps-b5">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;swapped = true</div>
+          <div class="ps-line">&nbsp;&nbsp;if not swapped: break  <em style="color:var(--text3)">← early exit optimisation</em></div>
+        </div>
+        <div class="best-grid">
+          <div class="best-card">
+            <h4>✓ Use when</h4>
+            <p>Array is nearly sorted, educational purposes, simplest code to write, or stability is required on tiny arrays.</p>
+          </div>
+          <div class="best-card">
+            <h4>✗ Avoid when</h4>
+            <p>Large datasets, performance-critical code, or reverse-sorted input (maximum comparisons + swaps).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info panel: Selection -->
+    <div class="info-panel" id="info-selection">
+      <div class="info-header open" onclick="toggleInfo('selection-body',this)">
+        <h3>Selection Sort — definition &amp; complexity</h3>
+        <span class="chevron open">▼</span>
+      </div>
+      <div class="info-body open" id="selection-body">
+        <p class="def-text">
+          <strong>What it is:</strong> Selection sort splits the list into a sorted portion (left) and an unsorted portion (right). On each pass it scans the unsorted portion to find the minimum element, then places it at the end of the sorted portion via a single swap. It always makes exactly n−1 swaps regardless of input.
+        </p>
+        <p class="def-text">
+          <strong>Analogy:</strong> Sorting cards by repeatedly scanning your hand for the smallest card and moving it to the front.
+        </p>
+        <table>
+          <thead><tr><th>Case</th><th>Time Complexity</th><th>Explanation</th></tr></thead>
+          <tbody>
+            <tr><td>Best</td><td><span class="badge b-bad">O(n²)</span></td><td>Always scans entire unsorted portion — no early exit</td></tr>
+            <tr><td>Average</td><td><span class="badge b-bad">O(n²)</span></td><td>n(n-1)/2 comparisons regardless of arrangement</td></tr>
+            <tr><td>Worst</td><td><span class="badge b-bad">O(n²)</span></td><td>Same as best/average — input order irrelevant</td></tr>
+            <tr><td>Space</td><td><span class="badge b-good">O(1)</span></td><td>In-place — only tracks minimum index</td></tr>
+            <tr><td>Stable?</td><td><span class="badge b-bad">No</span></td><td>Long-range swaps can change order of equal elements</td></tr>
+            <tr><td>Writes</td><td><span class="badge b-good">O(n)</span></td><td>Exactly n−1 swaps — great when writes are costly</td></tr>
+          </tbody>
+        </table>
+        <div class="ps-label">Pseudocode</div>
+        <div class="pseudocode">
+          <div class="ps-line" id="ps-s0">for i = 0 to n-1:</div>
+          <div class="ps-line" id="ps-s1">&nbsp;&nbsp;minIdx = i</div>
+          <div class="ps-line" id="ps-s2">&nbsp;&nbsp;for j = i+1 to n:</div>
+          <div class="ps-line" id="ps-s3">&nbsp;&nbsp;&nbsp;&nbsp;if arr[j] &lt; arr[minIdx]:</div>
+          <div class="ps-line" id="ps-s4">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;minIdx = j</div>
+          <div class="ps-line" id="ps-s5">&nbsp;&nbsp;swap(arr[i], arr[minIdx])</div>
+        </div>
+        <div class="best-grid">
+          <div class="best-card">
+            <h4>✓ Use when</h4>
+            <p>Write operations are expensive (e.g. flash/EEPROM memory) — guaranteed minimum of n−1 swaps. Simple to implement.</p>
+          </div>
+          <div class="best-card">
+            <h4>✗ Avoid when</h4>
+            <p>Nearly sorted data (no early exit), when stability is required, or when performance matters — always O(n²).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info panel: Insertion -->
+    <div class="info-panel" id="info-insertion">
+      <div class="info-header open" onclick="toggleInfo('insertion-body',this)">
+        <h3>Insertion Sort — definition &amp; complexity</h3>
+        <span class="chevron open">▼</span>
+      </div>
+      <div class="info-body open" id="insertion-body">
+        <p class="def-text">
+          <strong>What it is:</strong> Insertion sort builds the sorted array one element at a time. It picks the next element from the unsorted part and inserts it into the correct position within the already-sorted part, shifting elements right to make room. The sorted portion grows from left to right.
+        </p>
+        <p class="def-text">
+          <strong>Analogy:</strong> How you sort playing cards in your hand — pick up a new card and slot it into its correct position among the ones you already hold.
+        </p>
+        <table>
+          <thead><tr><th>Case</th><th>Time Complexity</th><th>Explanation</th></tr></thead>
+          <tbody>
+            <tr><td>Best</td><td><span class="badge b-good">O(n)</span></td><td>Already sorted — each element compared only once, no shifts</td></tr>
+            <tr><td>Average</td><td><span class="badge b-bad">O(n²)</span></td><td>Random data — ~n²/4 comparisons and shifts</td></tr>
+            <tr><td>Worst</td><td><span class="badge b-bad">O(n²)</span></td><td>Reverse sorted — maximum shifts on every insert</td></tr>
+            <tr><td>Space</td><td><span class="badge b-good">O(1)</span></td><td>In-place — one temp variable (the key)</td></tr>
+            <tr><td>Stable?</td><td><span class="badge b-good">Yes</span></td><td>Only shifts — never crosses equal elements</td></tr>
+          </tbody>
+        </table>
+        <div class="ps-label">Pseudocode</div>
+        <div class="pseudocode">
+          <div class="ps-line" id="ps-i0">for i = 1 to n:</div>
+          <div class="ps-line" id="ps-i1">&nbsp;&nbsp;key = arr[i]</div>
+          <div class="ps-line" id="ps-i2">&nbsp;&nbsp;j = i - 1</div>
+          <div class="ps-line" id="ps-i3">&nbsp;&nbsp;while j &gt;= 0 and arr[j] &gt; key:</div>
+          <div class="ps-line" id="ps-i4">&nbsp;&nbsp;&nbsp;&nbsp;arr[j+1] = arr[j]  // shift right</div>
+          <div class="ps-line" id="ps-i5">&nbsp;&nbsp;&nbsp;&nbsp;j = j - 1</div>
+          <div class="ps-line" id="ps-i6">&nbsp;&nbsp;arr[j+1] = key  // insert</div>
+        </div>
+        <div class="best-grid">
+          <div class="best-card">
+            <h4>✓ Use when</h4>
+            <p>Nearly sorted arrays (best real-world perf), small arrays (&lt;20 elements), online sorting (elements arrive one at a time), or inside hybrid algorithms like Python's Timsort.</p>
+          </div>
+          <div class="best-card">
+            <h4>✗ Avoid when</h4>
+            <p>Large random datasets — Merge Sort or Quick Sort at O(n log n) are vastly superior for n &gt; 100.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overall verdict -->
+    <div class="info-panel">
+      <div class="info-header open" onclick="toggleInfo('verdict-body',this)">
+        <h3>Which sorting algorithm is best? — Overall verdict</h3>
+        <span class="chevron open">▼</span>
+      </div>
+      <div class="info-body open" id="verdict-body">
+        <div class="verdict-box">
+          <p>
+            Among these three, <strong>Insertion Sort is the most practical</strong> for the scenarios where O(n²) algorithms are acceptable. It has an O(n) best case, is stable, handles nearly-sorted data exceptionally well, and is used inside Python's built-in sort (Timsort) for small subarrays. However, all three are <strong>not suitable for large datasets</strong> — for n &gt; 1000, use Merge Sort or Quick Sort.
+          </p>
+        </div>
+        <table>
+          <thead><tr><th>Scenario</th><th>Best choice</th><th>Reason</th></tr></thead>
+          <tbody>
+            <tr><td>Nearly sorted input</td><td class="winner">Insertion Sort ✓</td><td>O(n) best case — very few shifts needed</td></tr>
+            <tr><td>Reverse sorted input</td><td class="winner">Selection Sort ✓</td><td>Minimises write ops — always just n-1 swaps</td></tr>
+            <tr><td>Memory writes are costly</td><td class="winner">Selection Sort ✓</td><td>Guaranteed O(n) swaps regardless of input</td></tr>
+            <tr><td>Need stability + tiny array</td><td class="winner">Insertion Sort ✓</td><td>Stable + fastest in practice for small n</td></tr>
+            <tr><td>Easiest to memorise</td><td class="winner">Bubble Sort ✓</td><td>Most intuitive concept for beginners</td></tr>
+            <tr><td>Large random dataset (n&gt;1000)</td><td class="winner">None of these!</td><td>Use Merge Sort O(n log n) or Quick Sort instead</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /info-panels -->
+
+  <footer>
+    Built with vanilla HTML, CSS &amp; JavaScript &nbsp;·&nbsp;
+    Bubble Sort · Selection Sort · Insertion Sort Visualizer
+  </footer>
+</div>
+
+<script>
+let algo = 'bubble';
+let arr = [], steps = [], curStep = -1;
+let autoTimer = null, isPlaying = false;
+
+/* ── Array generators ── */
+function randArr(n){ return Array.from({length:n},()=>Math.floor(Math.random()*88)+12); }
+
+/* ── Step generators ── */
+function genBubble(a){
+  const s=[];let ar=[...a],n=ar.length,comps=0,swaps=0;
+  for(let i=0;i<n-1;i++){
+    let swapped=false;
+    for(let j=0;j<n-i-1;j++){
+      comps++;
+      s.push({arr:[...ar],compare:[j,j+1],swap:false,sorted:sortedRight(n,i),comps,swaps,psLine:'ps-b3'});
+      if(ar[j]>ar[j+1]){
+        swaps++;[ar[j],ar[j+1]]=[ar[j+1],ar[j]];
+        s.push({arr:[...ar],compare:[j,j+1],swap:true,sorted:sortedRight(n,i),comps,swaps,psLine:'ps-b4'});
+        swapped=true;
+      }
+    }
+    if(!swapped)break;
+  }
+  s.push({arr:[...ar],compare:[],sorted:allIdx(n),comps,swaps,done:true,psLine:''});
+  return s;
+}
+
+function genSelection(a){
+  const s=[];let ar=[...a],n=ar.length,comps=0,swaps=0;
+  for(let i=0;i<n-1;i++){
+    let mi=i;
+    s.push({arr:[...ar],compare:[i,mi],sorted:sortedLeft(i),comps,swaps,psLine:'ps-s1'});
+    for(let j=i+1;j<n;j++){
+      comps++;
+      s.push({arr:[...ar],compare:[j,mi],swap:false,sorted:sortedLeft(i),comps,swaps,psLine:'ps-s3'});
+      if(ar[j]<ar[mi])mi=j;
+    }
+    if(mi!==i){swaps++;[ar[i],ar[mi]]=[ar[mi],ar[i]];}
+    s.push({arr:[...ar],compare:[i,mi],swap:true,sorted:sortedLeft(i+1),comps,swaps,psLine:'ps-s5'});
+  }
+  s.push({arr:[...ar],compare:[],sorted:allIdx(n),comps,swaps,done:true,psLine:''});
+  return s;
+}
+
+function genInsertion(a){
+  const s=[];let ar=[...a],n=ar.length,comps=0,swaps=0;
+  for(let i=1;i<n;i++){
+    let key=ar[i],j=i-1;
+    s.push({arr:[...ar],compare:[i],sorted:sortedLeft(i),comps,swaps,psLine:'ps-i1'});
+    while(j>=0&&ar[j]>key){
+      comps++;swaps++;ar[j+1]=ar[j];
+      s.push({arr:[...ar],compare:[j,j+1],swap:true,sorted:sortedLeft(i),comps,swaps,psLine:'ps-i4'});
+      j--;
+    }
+    ar[j+1]=key;
+    s.push({arr:[...ar],compare:[j+1],sorted:sortedLeft(i+1),comps,swaps,psLine:'ps-i6'});
+  }
+  s.push({arr:[...ar],compare:[],sorted:allIdx(n),comps,swaps,done:true,psLine:''});
+  return s;
+}
+
+function sortedRight(n,i){ return Array.from({length:i},(_,k)=>n-1-k); }
+function sortedLeft(i){ return Array.from({length:i},(_,k)=>k); }
+function allIdx(n){ return Array.from({length:n},(_,k)=>k); }
+
+/* ── Render ── */
+function renderBars(step, cid='canvas'){
+  const c=document.getElementById(cid); if(!c)return;
+  c.innerHTML='';
+  const mx=Math.max(...step.arr);
+  const showVals=step.arr.length<=20&&cid==='canvas';
+  step.arr.forEach((v,i)=>{
+    const b=document.createElement('div');
+    b.className='bar';
+    b.style.height=((v/mx)*100)+'%';
+    let col='#7B88FF';
+    if(step.sorted&&step.sorted.includes(i)) col='#4ECDC4';
+    if(step.compare&&step.compare.includes(i)) col=step.swap?'#FFB347':'#FF6B6B';
+    b.style.background=col;
+    if(showVals){const sp=document.createElement('span');sp.className='val';sp.textContent=v;b.appendChild(sp);}
+    c.appendChild(b);
+  });
+}
+
+function highlightPs(line){
+  document.querySelectorAll('.ps-line').forEach(el=>el.classList.remove('hl'));
+  if(line){const el=document.getElementById(line);if(el)el.classList.add('hl');}
+}
+
+function applyStep(idx){
+  if(idx<0||idx>=steps.length)return;
+  curStep=idx;
+  const st=steps[idx];
+  renderBars(st);
+  document.getElementById('step-display').textContent=`Step ${idx+1} / ${steps.length}`;
+  document.getElementById('cmp-display').textContent=`Comparisons: ${st.comps} \u00a0|\u00a0 Swaps: ${st.swaps}`;
+  const db=document.getElementById('done-badge');
+  db.textContent=st.done?'✓ Sorted!':'';
+  document.getElementById('btn-prev').disabled=idx===0;
+  document.getElementById('btn-next').disabled=idx===steps.length-1;
+  highlightPs(st.psLine||'');
+}
+
+function stepNext(){ if(curStep<steps.length-1)applyStep(curStep+1); }
+function stepPrev(){ if(curStep>0)applyStep(curStep-1); }
+
+function getDelay(){ return Math.round(1100-(document.getElementById('speed-slider').value*100)); }
+
+function startAuto(){
+  if(isPlaying){stopAuto();return;}
+  isPlaying=true;
+  document.getElementById('btn-play').textContent='⏸ Pause';
+  function tick(){
+    if(curStep>=steps.length-1){stopAuto();return;}
+    stepNext();
+    autoTimer=setTimeout(tick,getDelay());
+  }
+  tick();
+}
+function stopAuto(){
+  isPlaying=false; clearTimeout(autoTimer);
+  document.getElementById('btn-play').textContent='▶ Play';
+}
+
+function resetViz(){
+  stopAuto();
+  arr=randArr(parseInt(document.getElementById('size-slider').value));
+  if(algo==='bubble') steps=genBubble(arr);
+  else if(algo==='selection') steps=genSelection(arr);
+  else steps=genInsertion(arr);
+  curStep=-1; applyStep(0);
+}
+
+function setAlgo(a, tabEl){
+  algo=a;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  if(tabEl)tabEl.classList.add('active');
+  const isCmp=a==='compare';
+  document.getElementById('viz-section').style.display=isCmp?'none':'block';
+  document.getElementById('main-controls').style.display=isCmp?'none':'flex';
+  document.getElementById('compare-section').style.display=isCmp?'block':'none';
+  document.getElementById('info-panels').style.display=isCmp?'none':'block';
+
+  if(!isCmp){
+    // Show/hide individual panels
+    ['bubble','selection','insertion'].forEach(n=>{
+      const p=document.getElementById('info-'+n);
+      if(p)p.style.display=n===a?'block':'none';
+    });
+    stopAuto(); resetViz();
+  }
+}
+
+function onSizeChange(v){
+  document.getElementById('size-val').textContent=v;
+  resetViz();
+}
+
+function toggleInfo(id, headerEl){
+  const body=document.getElementById(id);
+  const isOpen=body.classList.contains('open');
+  body.classList.toggle('open',!isOpen);
+  body.style.display=isOpen?'none':'block';
+  if(headerEl){
+    headerEl.classList.toggle('open',!isOpen);
+    const ch=headerEl.querySelector('.chevron');
+    if(ch)ch.classList.toggle('open',!isOpen);
+  }
+}
+
+/* ── Compare All ── */
+function runCompare(type){
+  const n=20;
+  let base;
+  if(type==='random') base=randArr(n);
+  else if(type==='nearly'){
+    base=Array.from({length:n},(_,i)=>i+5);
+    for(let k=0;k<4;k++){let a=Math.floor(Math.random()*n),b=Math.floor(Math.random()*n);[base[a],base[b]]=[base[b],base[a]];}
+  } else {
+    base=Array.from({length:n},(_,i)=>n-i+4);
+  }
+  const algos={bubble:genBubble,selection:genSelection,insertion:genInsertion};
+  Object.entries(algos).forEach(([name,fn])=>{
+    const stps=fn(base);
+    const last=stps[stps.length-1];
+    document.getElementById('stat-'+name).innerHTML=`<strong>${name[0].toUpperCase()+name.slice(1)}:</strong> ${last.comps} comparisons, ${last.swaps} swaps`;
+    let i=0;
+    const cid='cv-'+name;
+    const tick=()=>{
+      if(i>=stps.length)return;
+      renderBars(stps[i],cid);
+      i++;
+      setTimeout(tick,40);
+    };
+    tick();
+  });
+}
+
+/* ── Init ── */
+// Show only bubble info panel at start
+['selection','insertion'].forEach(n=>{
+  const p=document.getElementById('info-'+n);
+  if(p)p.style.display='none';
+});
+// All info bodies open by default
+document.querySelectorAll('.info-body').forEach(b=>{b.style.display='block';});
+resetViz();
+</script>
+</body>
+</html>
